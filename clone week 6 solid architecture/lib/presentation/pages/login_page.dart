@@ -77,8 +77,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    final authState = ref.watch(authStateProvider);
-    final isLoading = authState.isLoading;
+    final isLoading = ref.watch(
+      authStateProvider.select((state) => state.isLoading),
+    );
 
     return Scaffold(
       backgroundColor: Colors.grey.shade50,

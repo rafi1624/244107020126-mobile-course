@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../domain/repositories/token_repository.dart';
+import 'retry_interceptor.dart';
 
 Dio buildApiClient(TokenRepository tokenRepo, AuthRepository authRepo) {
   final dio = Dio(
@@ -11,11 +12,14 @@ Dio buildApiClient(TokenRepository tokenRepo, AuthRepository authRepo) {
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
+        'Accept-Encoding': 'gzip, deflate',
         'X-Android-Package': 'com.example.authentication_security_fcm',
         'X-Android-Cert': '8A426CC9E88D175E1018BD98096A080BAEE839EE',
       },
     ),
   );
+
+  dio.interceptors.add(RetryInterceptor(dio: dio));
 
   dio.interceptors.add(
     InterceptorsWrapper(

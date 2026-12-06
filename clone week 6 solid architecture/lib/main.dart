@@ -22,6 +22,9 @@ final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Batasi ukuran cache gambar di memori (50 MB / 100 gambar) untuk mencegah OOM
+  PaintingBinding.instance.imageCache.maximumSize = 100;
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 50 << 20;
 
   String? fcmToken;
   try {

@@ -1,17 +1,29 @@
-# authentication_security_fcm
+# Auth API & FCM Kampus (Clean Architecture + Performance Optimization)
 
-A new Flutter project.
+Aplikasi Flutter berbasis Clean Architecture (Domain, Data, Presentation), Riverpod, GoRouter, Dio, Flutter Secure Storage, dan Firebase Cloud Messaging (FCM) yang telah dioptimasi performanya sesuai modul **Minggu 11: Performance Optimization**.
 
-## Getting Started
+## Optimasi Performa yang Diterapkan
 
-This project is a starting point for a Flutter application.
+1. **Pengurangan Widget Rebuild**:
+   - Ekstraksi section pada `HomePage` (`_NotificationBadgeButton`, `_UserProfileCard`, `_NotificationSection`, `_NotificationTile`, `_TokenSecurityCard`, `_FcmTokenCard`).
+   - Penggunaan `ref.watch(...select(...))` pada `HomePage` dan `LoginPage` serta `const` constructor.
+2. **Lazy Loading & Isolasi Paint**:
+   - Mengganti `ListView.separated(shrinkWrap: true)` menjadi `ConstrainedBox` + `ListView.separated` lazy-rendered.
+   - Membungkus item notifikasi `Dismissible` dengan `RepaintBoundary`.
+3. **Optimasi Jaringan & Caching**:
+   - Menambahkan header `Accept-Encoding: gzip, deflate` dan `RetryInterceptor` pada `Dio` (`lib/data/network/retry_interceptor.dart`).
+   - Menambahkan in-memory profile cache (Cache-First, TTL 60 detik) pada `AuthRepositoryImpl`.
+4. **Manajemen Memori**:
+   - Pembatasan `PaintingBinding.instance.imageCache` (`100` item / `50 MB`) di `lib/main.dart`.
 
-A few resources to get you started if this is your first Flutter project:
+Detail lengkap analisis, laporan, dan refleksi tersedia di [docs/performance-report.md](docs/performance-report.md).
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Verifikasi Kualitas Kode
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```bash
+flutter analyze
+# 0 errors (hanya info lint bawaan)
+
+flutter test
+# 00:01 +4: All tests passed!
+```

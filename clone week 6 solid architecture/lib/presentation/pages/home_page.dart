@@ -236,29 +236,13 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final fcmToken = ref.watch(fcmTokenProvider);
-    final notifications = ref.watch(notificationListProvider);
-    final tokenInfoAsync = ref.watch(tokenInfoProvider);
-
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
       appBar: AppBar(
         title: const Text('Dashboard Mahasiswa (Clean Arch)'),
         backgroundColor: Theme.of(context).colorScheme.primaryContainer,
         actions: [
-          // Bell Icon with Unread Count Badge
-          IconButton(
-            tooltip: 'Notifikasi Kampus',
-            icon: Badge(
-              isLabelVisible: notifications.isNotEmpty,
-              label: Text(
-                '${notifications.length}',
-                style: const TextStyle(fontSize: 10),
-              ),
-              child: const Icon(Icons.notifications_outlined),
-            ),
-            onPressed: _scrollToNotifications,
-          ),
+          _NotificationBadgeButton(onPressed: _scrollToNotifications),
           IconButton(
             tooltip: 'Logout',
             icon: const Icon(Icons.logout_rounded, color: Colors.red),
@@ -272,476 +256,17 @@ class _HomePageState extends ConsumerState<HomePage> {
           controller: _scrollController,
           padding: const EdgeInsets.all(16.0),
           children: [
-            // User Profile Card
-            Card(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 30,
-                      backgroundColor: Colors.indigo.shade100,
-                      child: Icon(
-                        Icons.person,
-                        size: 36,
-                        color: Colors.indigo.shade800,
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: tokenInfoAsync.when(
-                        data: (info) => Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              info.name ?? 'Mahasiswa',
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              info.email ?? 'email@kampus.id',
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: Colors.grey.shade600,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.green.shade50,
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: Colors.green.shade200),
-                              ),
-                              child: const Text(
-                                'Status: Clean Architecture Domain Bound',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: Colors.green,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        loading: () => const Padding(
-                          padding: EdgeInsets.all(8.0),
-                          child: CircularProgressIndicator(),
-                        ),
-                        error: (_, _) => const Text('Gagal memuat profil'),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            const _UserProfileCard(),
+            const SizedBox(height: 16),
+            _NotificationSection(
+              sectionKey: _notifSectionKey,
+              onSimulateIncoming: _simulateIncomingNotification,
+              onReadAndDismiss: _readAndDismissNotification,
+              formatDateTime: _formatDateTime,
             ),
             const SizedBox(height: 16),
-
-            // ==========================================
-            // CARD DAFTAR NOTIFIKASI KAMPUS (LIST)
-            // ==========================================
-            Card(
-              key: _notifSectionKey,
-              elevation: 3,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.mark_chat_unread_rounded, color: Colors.indigo),
-                            const SizedBox(width: 8),
-                            const Text(
-                              'Daftar Notifikasi',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: notifications.isNotEmpty
-                                    ? Colors.red.shade100
-                                    : Colors.grey.shade200,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Text(
-                                '${notifications.length}',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: notifications.isNotEmpty
-                                  ? Colors.red.shade900
-                                  : Colors.grey.shade700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        TextButton.icon(
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                          ),
-                          onPressed: _simulateIncomingNotification,
-                          icon: const Icon(Icons.add_alert_rounded, size: 16),
-                          label: const Text(
-                            '+ Notif Masuk',
-                            style: TextStyle(fontSize: 12),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Ketuk atau geser notifikasi untuk membacanya. Menggunakan Domain Entity CampusNotification.',
-                      style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-                    ),
-                    const Divider(height: 20),
-
-                    // Tampilan List Notifikasi
-                    if (notifications.isEmpty) ...[
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 24.0),
-                        child: Center(
-                          child: Column(
-                            children: [
-                              Icon(
-                                Icons.mark_email_read_outlined,
-                                size: 48,
-                                color: Colors.green.shade400,
-                              ),
-                              const SizedBox(height: 8),
-                              const Text(
-                                'Semua notifikasi telah dibaca!',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.black87,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Daftar kosong karena notifikasi menghilang saat dibaca.',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey.shade600,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              OutlinedButton.icon(
-                                onPressed: _simulateIncomingNotification,
-                                icon: const Icon(Icons.refresh, size: 16),
-                                label: const Text('Buat Contoh Notifikasi'),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ] else ...[
-                      ListView.separated(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: notifications.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 8),
-                        itemBuilder: (context, index) {
-                          final notif = notifications[index];
-                          return Dismissible(
-                            key: ValueKey(notif.id),
-                            direction: DismissDirection.endToStart,
-                            background: Container(
-                              alignment: Alignment.centerRight,
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
-                              decoration: BoxDecoration(
-                                color: Colors.teal,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Row(
-                                mainAxisAlignment: MainAxisAlignment.end,
-                                children: [
-                                  Icon(Icons.check, color: Colors.white),
-                                  SizedBox(width: 6),
-                                  Text(
-                                    'Sudah Dibaca',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            onDismissed: (_) {
-                              ref
-                                  .read(notificationListProvider.notifier)
-                                  .markAsReadAndRemove(notif.id);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'Notifikasi "${notif.title}" dibaca dan menghilang.',
-                                  ),
-                                  backgroundColor: Colors.teal,
-                                  duration: const Duration(seconds: 2),
-                                ),
-                              );
-                            },
-                            child: Material(
-                              color: Colors.indigo.shade50.withValues(alpha: 0.4),
-                              borderRadius: BorderRadius.circular(12),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(12),
-                                onTap: () => _readAndDismissNotification(notif),
-                                child: Container(
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: Colors.indigo.shade100,
-                                    ),
-                                  ),
-                                  child: Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.all(8),
-                                        decoration: BoxDecoration(
-                                          color: Colors.indigo.shade100,
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: Icon(
-                                          Icons.notifications_active_rounded,
-                                          size: 18,
-                                          color: Colors.indigo.shade900,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Row(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.spaceBetween,
-                                              children: [
-                                                Expanded(
-                                                  child: Text(
-                                                    notif.title,
-                                                    style: const TextStyle(
-                                                      fontWeight: FontWeight.bold,
-                                                      fontSize: 13,
-                                                    ),
-                                                  ),
-                                                ),
-                                                Text(
-                                                  _formatDateTime(notif.receivedAt),
-                                                  style: TextStyle(
-                                                    fontSize: 10,
-                                                    color: Colors.grey.shade600,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              notif.body,
-                                              maxLines: 2,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                color: Colors.grey.shade800,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 6),
-                                            Row(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.spaceBetween,
-                                              children: [
-                                                if (notif.route != null)
-                                                  Container(
-                                                    padding:
-                                                        const EdgeInsets.symmetric(
-                                                      horizontal: 6,
-                                                      vertical: 2,
-                                                    ),
-                                                    decoration: BoxDecoration(
-                                                      color: Colors.indigo.shade50,
-                                                      borderRadius:
-                                                          BorderRadius.circular(4),
-                                                    ),
-                                                    child: Text(
-                                                      notif.route!,
-                                                      style: TextStyle(
-                                                        fontSize: 10,
-                                                        color:
-                                                            Colors.indigo.shade800,
-                                                      ),
-                                                    ),
-                                                  )
-                                                else
-                                                  const SizedBox(),
-                                                const Text(
-                                                  'Ketuk untuk baca ➔',
-                                                  style: TextStyle(
-                                                    fontSize: 10,
-                                                    color: Colors.indigo,
-                                                    fontWeight: FontWeight.w600,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 10),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton.icon(
-                          onPressed: () {
-                            ref
-                                .read(notificationListProvider.notifier)
-                                .clearAll();
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Semua notifikasi telah dibaca.'),
-                                duration: Duration(seconds: 2),
-                              ),
-                            );
-                          },
-                          icon: const Icon(Icons.done_all, size: 16),
-                          label: const Text(
-                            'Tandai Semua Sudah Dibaca',
-                            style: TextStyle(fontSize: 11),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
+            const _TokenSecurityCard(),
             const SizedBox(height: 16),
-
-            // Token Security Storage Card
-            Card(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Row(
-                      children: [
-                        Icon(Icons.security, color: Colors.indigo),
-                        SizedBox(width: 8),
-                        Text(
-                          'Keamanan Token (Clean Architecture: Data Layer)',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Divider(height: 24),
-                    tokenInfoAsync.when(
-                      data: (info) => Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Access Token (Melalui TokenRepository Abstraksi):',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade200,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: SelectableText(
-                              info.accessToken ?? 'Belum ada access token',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontFamily: 'monospace',
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          const Text(
-                            'Refresh Token:',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade200,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: SelectableText(
-                              info.refreshToken ?? 'Belum ada refresh token',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontFamily: 'monospace',
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      loading: () => const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(12.0),
-                          child: CircularProgressIndicator(),
-                        ),
-                      ),
-                      error: (err, _) => Text('Error loading tokens: $err'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-
             // Test Dio Interceptor via UseCase (NOT direct Dio in Widget!)
             Card(
               shape: RoundedRectangleBorder(
@@ -806,85 +331,636 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
             ),
             const SizedBox(height: 16),
+            const _FcmTokenCard(),
+            const SizedBox(height: 24),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
-            // Firebase Cloud Messaging (FCM) Card
-            Card(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+class _NotificationBadgeButton extends ConsumerWidget {
+  const _NotificationBadgeButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final unreadCount = ref.watch(
+      notificationListProvider.select((list) => list.length),
+    );
+
+    return IconButton(
+      tooltip: 'Notifikasi Kampus',
+      icon: Badge(
+        isLabelVisible: unreadCount > 0,
+        label: Text(
+          '$unreadCount',
+          style: const TextStyle(fontSize: 10),
+        ),
+        child: const Icon(Icons.notifications_outlined),
+      ),
+      onPressed: onPressed,
+    );
+  }
+}
+
+class _UserProfileCard extends ConsumerWidget {
+  const _UserProfileCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tokenInfoAsync = ref.watch(tokenInfoProvider);
+
+    return Card(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 30,
+              backgroundColor: Colors.indigo.shade100,
+              child: Icon(
+                Icons.person,
+                size: 36,
+                color: Colors.indigo.shade800,
               ),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: tokenInfoAsync.when(
+                data: (info) => Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(
-                      children: [
-                        Icon(Icons.notifications_active, color: Colors.orange),
-                        SizedBox(width: 8),
-                        Text(
-                          'Firebase Cloud Messaging (FCM)',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Divider(height: 24),
-                    const Text(
-                      'Perangkat terdaftar pada topik: pengumuman-kampus',
-                      style: TextStyle(fontSize: 12, color: Colors.black87),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Device FCM Token:',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 12,
-                          ),
-                        ),
-                        if (fcmToken != null)
-                          TextButton.icon(
-                            style: TextButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
-                            ),
-                            icon: const Icon(Icons.copy, size: 14),
-                            label: const Text('Salin', style: TextStyle(fontSize: 12)),
-                            onPressed: () {
-                              Clipboard.setData(ClipboardData(text: fcmToken));
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('FCM Token berhasil disalin!'),
-                                  duration: Duration(seconds: 2),
-                                ),
-                              );
-                            },
-                          ),
-                      ],
-                    ),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade200,
-                        borderRadius: BorderRadius.circular(8),
+                    Text(
+                      info.name ?? 'Mahasiswa',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
                       ),
-                      child: SelectableText(
-                        fcmToken ?? 'Menunggu inisialisasi FCM...',
-                        style: const TextStyle(
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      info.email ?? 'email@kampus.id',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.green.shade50,
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: Colors.green.shade200),
+                      ),
+                      child: const Text(
+                        'Status: Clean Architecture Domain Bound',
+                        style: TextStyle(
                           fontSize: 11,
-                          fontFamily: 'monospace',
+                          color: Colors.green,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),
                   ],
                 ),
+                loading: () => const Padding(
+                  padding: EdgeInsets.all(8.0),
+                  child: CircularProgressIndicator(),
+                ),
+                error: (_, _) => const Text('Gagal memuat profil'),
               ),
             ),
-            const SizedBox(height: 24),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NotificationSection extends ConsumerWidget {
+  const _NotificationSection({
+    required this.sectionKey,
+    required this.onSimulateIncoming,
+    required this.onReadAndDismiss,
+    required this.formatDateTime,
+  });
+
+  final GlobalKey sectionKey;
+  final VoidCallback onSimulateIncoming;
+  final ValueChanged<CampusNotification> onReadAndDismiss;
+  final String Function(DateTime) formatDateTime;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notifications = ref.watch(notificationListProvider);
+
+    return Card(
+      key: sectionKey,
+      elevation: 3,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.mark_chat_unread_rounded, color: Colors.indigo),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'Daftar Notifikasi',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: notifications.isNotEmpty
+                            ? Colors.red.shade100
+                            : Colors.grey.shade200,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        '${notifications.length}',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: notifications.isNotEmpty
+                              ? Colors.red.shade900
+                              : Colors.grey.shade700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                TextButton.icon(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  onPressed: onSimulateIncoming,
+                  icon: const Icon(Icons.add_alert_rounded, size: 16),
+                  label: const Text(
+                    '+ Notif Masuk',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Ketuk atau geser notifikasi untuk membacanya. Menggunakan Domain Entity CampusNotification.',
+              style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+            ),
+            const Divider(height: 20),
+            if (notifications.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 24.0),
+                child: Center(
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.mark_email_read_outlined,
+                        size: 48,
+                        color: Colors.green.shade400,
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Semua notifikasi telah dibaca!',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Daftar kosong karena notifikasi menghilang saat dibaca.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey.shade600,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: onSimulateIncoming,
+                        icon: const Icon(Icons.refresh, size: 16),
+                        label: const Text('Buat Contoh Notifikasi'),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else ...[
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 340),
+                child: ListView.separated(
+                  itemCount: notifications.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    final notif = notifications[index];
+                    return RepaintBoundary(
+                      child: _NotificationTile(
+                        notif: notif,
+                        formattedTime: formatDateTime(notif.receivedAt),
+                        onTap: () => onReadAndDismiss(notif),
+                        onDismissed: () {
+                          ref
+                              .read(notificationListProvider.notifier)
+                              .markAsReadAndRemove(notif.id);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Notifikasi "${notif.title}" dibaca dan menghilang.',
+                              ),
+                              backgroundColor: Colors.teal,
+                              duration: const Duration(seconds: 2),
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 10),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () {
+                    ref.read(notificationListProvider.notifier).clearAll();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Semua notifikasi telah dibaca.'),
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.done_all, size: 16),
+                  label: const Text(
+                    'Tandai Semua Sudah Dibaca',
+                    style: TextStyle(fontSize: 11),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NotificationTile extends StatelessWidget {
+  const _NotificationTile({
+    required this.notif,
+    required this.formattedTime,
+    required this.onTap,
+    required this.onDismissed,
+  });
+
+  final CampusNotification notif;
+  final String formattedTime;
+  final VoidCallback onTap;
+  final VoidCallback onDismissed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Dismissible(
+      key: ValueKey(notif.id),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          color: Colors.teal,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: const Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            Icon(Icons.check, color: Colors.white),
+            SizedBox(width: 6),
+            Text(
+              'Sudah Dibaca',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 12,
+              ),
+            ),
+          ],
+        ),
+      ),
+      onDismissed: (_) => onDismissed(),
+      child: Material(
+        color: Colors.indigo.shade50.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: Colors.indigo.shade100,
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.indigo.shade100,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.notifications_active_rounded,
+                    size: 18,
+                    color: Colors.indigo.shade900,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              notif.title,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            formattedTime,
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        notif.body,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey.shade800,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          if (notif.route != null)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.indigo.shade50,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                notif.route!,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: Colors.indigo.shade800,
+                                ),
+                              ),
+                            )
+                          else
+                            const SizedBox(),
+                          const Text(
+                            'Ketuk untuk baca ➔',
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: Colors.indigo,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TokenSecurityCard extends ConsumerWidget {
+  const _TokenSecurityCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tokenInfoAsync = ref.watch(tokenInfoProvider);
+
+    return Card(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(Icons.security, color: Colors.indigo),
+                SizedBox(width: 8),
+                Text(
+                  'Keamanan Token (Clean Architecture: Data Layer)',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+            const Divider(height: 24),
+            tokenInfoAsync.when(
+              data: (info) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Access Token (Melalui TokenRepository Abstraksi):',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade200,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: SelectableText(
+                      info.accessToken ?? 'Belum ada access token',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontFamily: 'monospace',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Refresh Token:',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade200,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: SelectableText(
+                      info.refreshToken ?? 'Belum ada refresh token',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontFamily: 'monospace',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              loading: () => const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(12.0),
+                  child: CircularProgressIndicator(),
+                ),
+              ),
+              error: (err, _) => Text('Error loading tokens: $err'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FcmTokenCard extends ConsumerWidget {
+  const _FcmTokenCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fcmToken = ref.watch(fcmTokenProvider);
+
+    return Card(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(Icons.notifications_active, color: Colors.orange),
+                SizedBox(width: 8),
+                Text(
+                  'Firebase Cloud Messaging (FCM)',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+            const Divider(height: 24),
+            const Text(
+              'Perangkat terdaftar pada topik: pengumuman-kampus',
+              style: TextStyle(fontSize: 12, color: Colors.black87),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Device FCM Token:',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12,
+                  ),
+                ),
+                if (fcmToken != null)
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                    icon: const Icon(Icons.copy, size: 14),
+                    label: const Text('Salin', style: TextStyle(fontSize: 12)),
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: fcmToken));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('FCM Token berhasil disalin!'),
+                          duration: Duration(seconds: 2),
+                        ),
+                      );
+                    },
+                  ),
+              ],
+            ),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade200,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: SelectableText(
+                fcmToken ?? 'Menunggu inisialisasi FCM...',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontFamily: 'monospace',
+                ),
+              ),
+            ),
           ],
         ),
       ),
